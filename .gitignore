@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+build/
+dist/
+release/
+*.spec
+*.log
+CONVITES_EXPORTADOS/
+DATA_CIC/
+DATA_MYSOFT/
+teste_*
