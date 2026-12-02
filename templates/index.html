@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Lojas Nordestina — Análise de Clientes e Convites</title>
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
+    } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegação Principal">
+      <div class="brand-box">
+        <img src="{{ url_for('static', filename='img/logo-nord.png') }}" alt="Lojas Nordestina" class="brand-logo" />
+        <div class="brand-meta">
+          <span class="brand-title">Lojas Nordestina</span>
+          <span class="brand-sub">Análise &amp; Convites</span>
+        </div>
+      </div>
+
+      <div class="nav-section-label">Resultados</div>
+      <nav class="nav-list" role="tablist" aria-label="Abas">
+        <button type="button" class="nav-btn" role="tab" id="tab-aprovados" aria-selected="true" data-panel="panel-aprovados">
+          <i data-lucide="user-check" class="icon-svg"></i>
+          <span>Aprovados</span>
+        </button>
+        <button type="button" class="nav-btn" role="tab" id="tab-reprovados" aria-selected="false" data-panel="panel-reprovados">
+          <i data-lucide="user-x" class="icon-svg"></i>
+          <span>Reprovados</span>
+        </button>
+        <button type="button" class="nav-btn" role="tab" id="tab-regras" aria-selected="false" data-panel="panel-regras">
+          <i data-lucide="sliders" class="icon-svg"></i>
+          <span>Regras &amp; Arquivo</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="dev-credit">Dev: <strong>Evandro Magno</strong> · v2.1</span>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="filters-bar">
+          <select id="selFilial" class="control" style="max-width:190px;" aria-label="Filial"></select>
+          <select id="selCidade" class="control" style="max-width:170px;" aria-label="Cidade">
+            <option value="TODAS">TODAS CIDADES</option>
+          </select>
+          <select id="selBairro" class="control" style="max-width:170px;" aria-label="Bairro">
+            <option value="TODOS">TODOS BAIRROS</option>
+          </select>
+          <input type="text" id="inpEndereco" class="control" style="max-width:185px;" placeholder="Endereço / Povoado (Rural)" />
+          <input type="number" id="inpLimite" class="control" style="max-width:110px;" placeholder="Limite (opc.)" />
+          <button type="button" id="btnIniciar" class="btn btn-primary">
+            <i data-lucide="play" class="icon-svg"></i>
+            <span>Analisar</span>
+          </button>
+          <button type="button" id="btnParar" class="btn" disabled>Parar</button>
+        </div>
+
+        <div class="actions-bar">
+          <span id="badgeDb" class="badge badge-info">Verificando...</span>
+          <button type="button" id="btnThemeToggle" class="btn btn-icon" title="Alternar tema Claro / Escuro" aria-label="Alternar tema">
+            <span class="icon-moon"><i data-lucide="moon" class="icon-svg"></i></span>
+            <span class="icon-sun"><i data-lucide="sun" class="icon-svg"></i></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content-wrap" id="mainContent">
+        <div id="statusBanner" class="status-banner" role="alert"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-head"><span>Total Analisado</span></div><div class="kpi-value tabular" id="kpiTotal">0</div></div>
+          <div class="kpi-card"><div class="kpi-head"><span>Aprovados</span></div><div class="kpi-value tabular text-success" id="kpiAprov">0</div></div>
+          <div class="kpi-card"><div class="kpi-head"><span>Reprovados</span></div><div class="kpi-value tabular text-danger" id="kpiReprov">0</div></div>
+          <div class="kpi-card"><div class="kpi-head"><span>Status</span></div><div class="kpi-value" style="font-size:13px;" id="kpiStatus">Pronto</div></div>
+        </div>
+
+        <!-- TAB 1: APROVADOS -->
+        <section id="panel-aprovados" role="tabpanel" aria-labelledby="tab-aprovados" tabindex="0">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Clientes Aprovados para Convite</h2>
+              <div style="display:flex;gap:8px;">
+                <button type="button" id="btnExcel" class="btn btn-primary">Exportar Excel (Mala Direta)</button>
+                <button type="button" id="btnPdf" class="btn">Gerar Relatório PDF</button>
+                <button type="button" id="btnPasta" class="btn">Pasta Convites</button>
+              </div>
+            </div>
+            <div class="table-wrapper" style="max-height:calc(100dvh - 340px);min-height:360px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Nome / Razão Social</th>
+                    <th>CPF</th>
+                    <th>Telefone</th>
+                    <th>Cidade / Bairro</th>
+                    <th class="num">Compras</th>
+                    <th class="num">Média Atraso</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyAprov"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: REPROVADOS -->
+        <section id="panel-reprovados" role="tabpanel" aria-labelledby="tab-reprovados" tabindex="0" hidden>
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Clientes Não Elegíveis / Reprovados</h2></div>
+            <div class="table-wrapper" style="max-height:calc(100dvh - 340px);min-height:360px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Nome</th>
+                    <th>CPF</th>
+                    <th>Cidade</th>
+                    <th>Motivo da Reprovação</th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyReprov"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: REGRAS & ARQUIVO -->
+        <section id="panel-regras" role="tabpanel" aria-labelledby="tab-regras" tabindex="0" hidden>
+          <div class="card" style="max-width:760px;">
+            <div class="card-header">
+              <h2 class="card-title">Regras de Elegibilidade &amp; Lista Externa</h2>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span id="badgeModoAdminConv" class="badge badge-info">Somente Leitura</span>
+                <button type="button" id="btnResetRegras" class="btn" disabled>Restaurar Padrão</button>
+              </div>
+            </div>
+
+            <div id="boxAdminConv" style="padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-subtle);margin-bottom:16px;">
+              <p class="text-muted" style="margin:0 0 10px;font-size:12px;">
+                Acesso restrito: somente <strong>Josiane</strong> e <strong>Evandro</strong> podem alterar as regras de elegibilidade ou importar arquivo externo.
+              </p>
+              <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;">
+                <div>
+                  <label style="display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--text-muted);">Usuário Admin</label>
+                  <input type="text" id="admConvUser" class="control" style="width:100%;" placeholder="josiane ou evandro" />
+                </div>
+                <div>
+                  <label style="display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--text-muted);">Senha</label>
+                  <input type="password" id="admConvPass" class="control" style="width:100%;" />
+                </div>
+                <button type="button" id="btnDesbloquearConv" class="btn btn-primary">Desbloquear Edição</button>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div>
+                <label style="display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--text-muted);">Idade Máxima (anos)</label>
+                <input type="number" id="regMaxIdade" class="control" style="width:100%;" disabled />
+              </div>
+              <div>
+                <label style="display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--text-muted);">Carência Débito (dias)</label>
+                <input type="number" id="regCarencia" class="control" style="width:100%;" disabled />
+              </div>
+              <div>
+                <label style="display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--text-muted);">Mínimo de Compras</label>
+                <input type="number" id="regMinCompras" class="control" style="width:100%;" disabled />
+              </div>
+              <div>
+                <label style="display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--text-muted);">Média Máx. Atraso (dias)</label>
+                <input type="number" step="0.5" id="regMaxAtraso" class="control" style="width:100%;" disabled />
+              </div>
+              <div>
+                <label style="display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--text-muted);">Taxa Máx. Atraso Grave (%)</label>
+                <input type="number" step="0.5" id="regTaxaGrave" class="control" style="width:100%;" disabled />
+              </div>
+              <div>
+                <label style="display:block;margin-bottom:4px;font-size:12px;font-weight:600;color:var(--text-muted);">Arquivo Externo (CSV/Excel opcional)</label>
+                <input type="file" id="inpArquivo" class="control" style="width:100%;padding-top:6px;" accept=".csv,.xlsx,.xls" disabled />
+              </div>
+            </div>
+
+            <div id="boxBloquearConv" hidden style="margin-top:14px;display:flex;justify-content:flex-end;">
+              <button type="button" id="btnBloquearConv" class="btn">Sair do Modo Admin</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
