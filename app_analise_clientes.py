@@ -268,6 +268,7 @@ def api_abrir_pasta():
 
 def _abrir_como_programa(url: str):
     import shutil
+    profile_dir = os.path.join(tempfile.gettempdir(), "ln_app_convites")
     candidatos = [
         shutil.which("msedge"),
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -278,7 +279,13 @@ def _abrir_como_programa(url: str):
     ]
     for exe in candidatos:
         if exe and os.path.exists(exe):
-            subprocess.Popen([exe, f"--app={url}", "--new-window", "--start-maximized"])
+            subprocess.Popen([
+                exe,
+                f"--app={url}",
+                f"--user-data-dir={profile_dir}",
+                "--new-window",
+                "--start-maximized",
+            ])
             return
     webbrowser.open(url)
 
