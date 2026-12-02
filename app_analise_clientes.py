@@ -303,9 +303,24 @@ def _esperar_porta_e_abrir(port: int):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--no-login", action="store_true")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--port", type=int, default=5068)
     args = parser.parse_args()
+    if not args.no_login:
+        try:
+            from auth_icompany import solicitar_login_icompany
+            ico = os.path.join(BASE_DIR, "static", "img", "icone_nordestina.ico")
+            logo = os.path.join(BASE_DIR, "static", "img", "logo-nord.png")
+            user = solicitar_login_icompany(
+                titulo_app="Lojas Nordestina — Análise de Clientes e Convites",
+                arquivo_icone=ico if os.path.exists(ico) else None,
+                arquivo_logo=logo if os.path.exists(logo) else None,
+            )
+            if not user:
+                sys.exit(0)
+        except Exception as exc:
+            print(f"Aviso login: {exc}")
     if not args.no_browser:
         threading.Thread(target=_esperar_porta_e_abrir, args=(args.port,), daemon=True).start()
     app.run(host="127.0.0.1", port=args.port, debug=False, use_reloader=False)

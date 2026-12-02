@@ -56,7 +56,21 @@ def resource_path(relative_path):
         
     return None
 
-def autenticar_credenciais_icompany(usuario, senha):
+def validar_acesso_nivel(nivel, niveis_permitidos=None, niveis_bloqueados=None):
+    """Valida se o nível do usuário pode acessar o sistema. Nível 99 é sempre bloqueado."""
+    niv = str(nivel or "").strip()
+    if niv.isdigit() and len(niv) == 1:
+        niv = niv.zfill(2)
+    if niv == "99":
+        return False, "Acesso negado: usuário inativo/desligado (nível 99)."
+    if niveis_bloqueados and niv in set(niveis_bloqueados):
+        return False, f"Acesso negado: seu perfil (nível {niv}) não possui permissão para este sistema."
+    if niveis_permitidos and niv not in set(niveis_permitidos):
+        return False, f"Acesso negado: seu perfil (nível {niv}) não possui permissão para este sistema."
+    return True, ""
+
+
+def autenticar_credenciais_icompany(usuario, senha, niveis_permitidos=None, niveis_bloqueados=None):
     """
     Verifica as credenciais fornecidas no banco PostgreSQL do iCompany.
     Retorna (True, dict_usuario) ou (False, mensagem_erro).
@@ -135,9 +149,13 @@ def autenticar_credenciais_icompany(usuario, senha):
             }
 
             if stored_hash in accepted_hashes or (app_pwd and app_pwd in accepted_hashes):
+                niv = (r[2] or "").strip()
+                ok_niv, msg_niv = validar_acesso_nivel(niv, niveis_permitidos, niveis_bloqueados)
+                if not ok_niv:
+                    return False, msg_niv
                 return True, {
                     "usuario": u_db,
-                    "nivel": (r[2] or "").strip(),
+                    "nivel": niv,
                     "filial": (r[3] or "").strip(),
                     "nome": (r[4] or "").strip() or u_db
                 }
@@ -148,7 +166,7 @@ def autenticar_credenciais_icompany(usuario, senha):
         return False, f"Erro ao conectar com iCompany (192.168.94.2): {str(e)}"
 
 class JanelaLoginICompany(ctk.CTk):
-    def __init__(self, titulo_app="Lojas Nordestina", arquivo_icone=None, arquivo_logo=None):
+    def __init__(self, titulo_app="Lojas Nordestina", arquivo_icone=None, arquivo_logo=None, niveis_permitidos=None, niveis_bloqueados=None):
         super().__init__()
 
         # Fecha tela splash se foi compilado com --splash no PyInstaller
@@ -159,6 +177,8 @@ class JanelaLoginICompany(ctk.CTk):
             pass
 
         self.titulo_app = titulo_app
+        self.niveis_permitidos = niveis_permitidos
+        self.niveis_bloqueados = niveis_bloqueados
         self.usuario_autenticado = None
 
         # Janela
@@ -390,7 +410,11 @@ class JanelaLoginICompany(ctk.CTk):
         threading.Thread(target=self._executar_autenticacao, args=(usuario, senha), daemon=True).start()
 
     def _executar_autenticacao(self, usuario, senha):
-        sucesso, resultado = autenticar_credenciais_icompany(usuario, senha)
+        sucesso, resultado = autenticar_credenciais_icompany(
+            usuario, senha,
+            niveis_permitidos=self.niveis_permitidos,
+            niveis_bloqueados=self.niveis_bloqueados,
+        )
         self.after(0, lambda: self._processar_resultado_login(sucesso, resultado, usuario))
 
     def _processar_resultado_login(self, sucesso, resultado, usuario):
@@ -414,7 +438,7 @@ class JanelaLoginICompany(ctk.CTk):
         self.withdraw()
         self.quit()
 
-def solicitar_login_icompany(titulo_app="Lojas Nordestina", arquivo_icone=None, arquivo_logo=None):
+def solicitar_login_icompany(titulo_app="Lojas Nordestina", arquivo_icone=None, arquivo_logo=None, niveis_permitidos=None, niveis_bloqueados=None):
     """
     Exibe a tela de login do iCompany.
     Retorna o dicionário de dados do usuário autenticado ou None se fechado/cancelado.
@@ -425,7 +449,9 @@ def solicitar_login_icompany(titulo_app="Lojas Nordestina", arquivo_icone=None, 
     app = JanelaLoginICompany(
         titulo_app=titulo_app,
         arquivo_icone=arquivo_icone,
-        arquivo_logo=arquivo_logo
+        arquivo_logo=arquivo_logo,
+        niveis_permitidos=niveis_permitidos,
+        niveis_bloqueados=niveis_bloqueados,
     )
     app.mainloop()
     usuario = app.usuario_autenticado
