@@ -290,15 +290,24 @@ def _abrir_como_programa(url: str):
     webbrowser.open(url)
 
 
-def _esperar_porta_e_abrir(port: int):
-    url = f"http://127.0.0.1:{port}/"
-    for _ in range(40):
+def _esperar_porta(port: int):
+    for _ in range(50):
         try:
             with socket.create_connection(("127.0.0.1", port), timeout=0.3):
-                _abrir_como_programa(url)
-                return
+                return True
         except OSError:
-            time.sleep(0.15)
+            time.sleep(0.1)
+    return False
+
+
+def _abrir_janela_nativa(url: str):
+    try:
+        import webview
+        webview.create_window("Lojas Nordestina — Análise de Clientes e Convites", url, maximized=True)
+        webview.start()
+        return True
+    except Exception:
+        return False
 
 
 if __name__ == "__main__":
@@ -321,6 +330,16 @@ if __name__ == "__main__":
                 sys.exit(0)
         except Exception as exc:
             print(f"Aviso login: {exc}")
-    if not args.no_browser:
-        threading.Thread(target=_esperar_porta_e_abrir, args=(args.port,), daemon=True).start()
-    app.run(host="127.0.0.1", port=args.port, debug=False, use_reloader=False)
+
+    def _run_server():
+        app.run(host="127.0.0.1", port=args.port, debug=False, use_reloader=False)
+
+    if args.no_browser:
+        _run_server()
+    else:
+        threading.Thread(target=_run_server, daemon=True).start()
+        _esperar_porta(args.port)
+        url = f"http://127.0.0.1:{args.port}/"
+        if not _abrir_janela_nativa(url):
+            _abrir_como_programa(url)
+        os._exit(0)
