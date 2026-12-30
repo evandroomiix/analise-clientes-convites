@@ -12,8 +12,8 @@ cd /d "%PASTA_ATUAL%"
 
 set "NOME_SCRIPT=app_analise_clientes.py"
 set "NOME_APP=Analise_Clientes_Convites"
-set "ICONE=app_icon.ico"
-set "EXTRA_DATA=--add-data logo_header.png;. --add-data app_icon.ico;. --add-data DATA_MYSOFT/mysoft_historico.db;DATA_MYSOFT"
+set "ICONE=clientes.ico"
+set "EXTRA_DATA=--add-data logo_header.png;. --add-data clientes.ico;. --add-data clientes.png;. --add-data DATA_MYSOFT/mysoft_historico.db;DATA_MYSOFT"
 
 set "EXCLUDES=--exclude-module torch --exclude-module torchaudio --exclude-module torchcodec --exclude-module scipy --exclude-module PySide6 --exclude-module PyQt5 --exclude-module PyQt6 --exclude-module IPython --exclude-module pytest"
 

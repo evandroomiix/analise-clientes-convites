@@ -229,13 +229,71 @@ async function checarStatus() {
 }
 
 async function exportar(fmt) {
+  lnShowExportOverlay(
+    fmt === "pdf" ? "Gerando PDF de convites..." : "Gerando Excel de convites...",
+    "Aguarde enquanto preparamos o relatório."
+  );
   try {
     const res = await fetch(`/api/exportar/${fmt}`, { method: "POST" });
     if (!res.ok) throw new Error((await res.json()).error || "Erro ao exportar");
-    const blob = await res.blob();
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = fmt === "excel" ? "Convites_Lojas_Nordestina.xlsx" : "Convites_Lojas_Nordestina.pdf";
-    a.click();
+    await lnDownloadResponse(
+      res,
+      fmt === "excel" ? "Convites_Lojas_Nordestina.xlsx" : "Convites_Lojas_Nordestina.pdf"
+    );
   } catch (e) { showMsg(e.message); }
+  finally { lnHideExportOverlay(); }
+}
+
+
+/* === Helper Global de Animação de Exportação === */
+function lnEnsureExportOverlay() {
+  let el = document.getElementById("lnExportOverlay");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "lnExportOverlay";
+    el.className = "ln-export-overlay";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = `
+      <div class="ln-export-card">
+        <div class="ln-export-ring" aria-hidden="true"></div>
+        <p class="ln-export-title" id="lnExportTitle">Gerando arquivo...</p>
+        <p class="ln-export-sub" id="lnExportSub">Aguarde, isso pode levar alguns segundos.</p>
+        <div class="ln-export-bar" aria-hidden="true"></div>
+      </div>`;
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function lnShowExportOverlay(title, sub) {
+  const el = lnEnsureExportOverlay();
+  const t = el.querySelector("#lnExportTitle");
+  const s = el.querySelector("#lnExportSub");
+  if (t) t.textContent = title || "Gerando arquivo...";
+  if (s) s.textContent = sub || "Aguarde, isso pode levar alguns segundos.";
+  el.classList.add("is-visible");
+}
+function lnHideExportOverlay() {
+  const el = document.getElementById("lnExportOverlay");
+  if (el) el.classList.remove("is-visible");
+}
+function lnExtractFilename(res, fallback) {
+  const disp = res.headers.get("Content-Disposition") || "";
+  const mUtf = disp.match(/filename\*=UTF-8''([^;]+)/i);
+  if (mUtf) return decodeURIComponent(mUtf[1]);
+  const mPlain = disp.match(/filename="?([^";]+)"?/i);
+  if (mPlain) return mPlain[1];
+  return fallback;
+}
+async function lnDownloadResponse(res, fallbackName) {
+  const filename = lnExtractFilename(res, fallbackName);
+  const blob = await res.blob();
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
 }

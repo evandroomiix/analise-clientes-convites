@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Análise Inteligente de Clientes para Campanhas e Convites (v2.0 Web UI) — Lojas Nordestina
+Análise Inteligente de Clientes para Campanhas e Convites (v2.2 Web UI) — Lojas Nordestina
 Preserva 100% do backend (config.py, db_manager.py, exporter.py).
 """
 import argparse
@@ -233,7 +233,7 @@ def api_parar():
 def api_exportar(fmt):
     if not JOB["aprovados"] and not JOB["reprovados"]:
         return jsonify({"ok": False, "error": "Execute uma análise primeiro."}), 400
-    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    ts = datetime.now().strftime("%d-%m-%Y_%H%M%S")
     if fmt == "excel":
         out = os.path.join(PASTA_CONVITES, f"Convites_{ts}.xlsx")
         exportar_excel(JOB["aprovados"], JOB["reprovados"], JOB["resumo"], out)
@@ -319,7 +319,7 @@ if __name__ == "__main__":
     if not args.no_login:
         try:
             from auth_icompany import solicitar_login_icompany
-            ico = os.path.join(BASE_DIR, "static", "img", "icone_nordestina.ico")
+            ico = os.path.join(BASE_DIR, "static", "img", "clientes.ico")
             logo = os.path.join(BASE_DIR, "static", "img", "logo-nord.png")
             user = solicitar_login_icompany(
                 titulo_app="Lojas Nordestina — Análise de Clientes e Convites",
